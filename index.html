@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Karteikarten: Perfekt A1 (Schritte Plus Neu 1)</title>
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --accent: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, #f7f7fb 0%, #eef2ff 100%);
+      color: var(--text);
+      display: grid; place-items: center; min-height: 100vh; padding: 24px;
+    }
+    .app {
+      width: min(900px, 100%); display: grid; gap: 16px;
+    }
+    header { display:flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: clamp(20px, 3vw, 28px); margin: 0; }
+    .controls { display:flex; gap: 8px; align-items:center; flex-wrap: wrap; }
+    button, .ghost {
+      border: 0; background: var(--primary); color: white; padding: 10px 14px; border-radius: 12px;
+      box-shadow: var(--shadow); cursor: pointer; font-weight: 600;
+    }
+    button.secondary { background: #111827; }
+    button.ghost { background: transparent; color: var(--primary); box-shadow: none; border: 2px solid var(--primary); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .card {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+      display:grid; place-items:center; text-align:center; padding: 36px; min-height: 220px;
+      cursor: pointer; user-select: none; transition: transform .08s ease;
+    }
+    .card:active { transform: scale(.995); }
+    .prompt { font-size: clamp(28px, 6vw, 44px); letter-spacing: .5px; font-weight: 800; }
+    .hint { color: var(--muted); margin-top: 8px; font-size: 14px; }
+    .answer {
+      background: #fff; border-left: 4px solid var(--accent);
+      padding: 16px; border-radius: 12px; box-shadow: var(--shadow);
+      min-height: 56px; display:flex; align-items:center; justify-content: center;
+      font-size: clamp(18px, 3vw, 22px); font-weight: 700;
+    }
+    .row { display:grid; gap: 12px; }
+    .grid {
+      display:grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+    .progress-wrap {
+      background: #e5e7eb; height: 10px; border-radius: 999px; overflow:hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.06);
+    }
+    .progress { height: 100%; background: linear-gradient(90deg, var(--primary), #9333ea); width: 0%; transition: width .25s ease; }
+    footer { color: var(--muted); font-size: 13px; text-align: center; }
+    .kbd {
+      background:#111827; color:#fff; padding:2px 6px; border-radius:6px; font-weight:700; font-size:12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Karteikarten Perfekt A1">
+    <header>
+      <h1>Perfekt – Karteikarten (A1)</h1>
+      <div class="controls">
+        <button id="reshuffleBtn" title="Reihenfolge neu mischen (Strg/Cmd+R)">Neu mischen</button>
+        <button id="showAllBtn" class="secondary" title="Liste aller Lösungen anzeigen">Alle Lösungen</button>
+        <span id="counter" class="ghost" aria-live="polite">0 / 0</span>
+      </div>
+    </header>
+
+    <div class="row">
+      <div id="card" class="card" tabindex="0" role="button" aria-pressed="false" aria-describedby="instruction">
+        <div class="prompt" id="prompt">—</div>
+        <div id="instruction" class="hint">Klick / <span class="kbd">Leertaste</span> zeigt die Perfektform. Noch ein Klick → nächste Karte.</div>
+      </div>
+
+      <div class="grid">
+        <div class="answer" id="answer" aria-live="polite"> </div>
+        <div class="row" style="gap:8px">
+          <div class="progress-wrap" aria-hidden="true"><div id="progress" class="progress" style="width:0%"></div></div>
+          <div style="display:flex; gap:8px; justify-content:space-between">
+            <button id="backBtn" class="ghost" title="Zurück (←)">Zurück</button>
+            <button id="skipBtn" class="ghost" title="Überspringen (→)">Überspringen</button>
+            <button id="resetBtn" title="Von vorn beginnen">Neustart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Tipp: <span class="kbd">Leertaste</span> = zeigen/weiter · <span class="kbd">←</span>/<span class="kbd">→</span> = zurück/weiter</footer>
+  </div>
+
+  <dialog id="allDialog">
+    <form method="dialog" style="max-width:min(800px, 90vw)">
+      <h3>Alle Lösungen</h3>
+      <div id="allList" style="max-height:60vh; overflow:auto; padding:8px 0"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px">
+        <button>Schließen</button>
+      </div>
+    </form>
+    <style>
+      dialog { border: 0; border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow) }
+      dialog::backdrop { background: rgba(0,0,0,.25) }
+      #allList table { width:100%; border-collapse: collapse }
+      #allList th, #allList td { padding:10px; border-bottom:1px solid #eee; text-align:left }
+      #allList th { background:#f3f4f6; position: sticky; top: 0; }
+    </style>
+  </dialog>
+
+  <script>
+    // Datensatz: Infinitiv → Perfektform (3. Person Singular)
+    const CARDS = [
+      { q: "machen", a: "er hat gemacht" },
+      { q: "lernen", a: "er hat gelernt" },
+      { q: "arbeiten", a: "er hat gearbeitet" },
+      { q: "spielen", a: "er hat gespielt" },
+      { q: "hören", a: "er hat gehört" },
+      { q: "kaufen", a: "er hat gekauft" },
+      { q: "fragen", a: "er hat gefragt" },
+      { q: "wohnen", a: "er hat gewohnt" },
+      { q: "sagen", a: "er hat gesagt" },
+      { q: "warten", a: "er hat gewartet" },
+
+      { q: "essen", a: "er hat gegessen" },
+      { q: "trinken", a: "er hat getrunken" },
+      { q: "lesen", a: "er hat gelesen" },
+      { q: "sehen", a: "er hat gesehen" },
+      { q: "nehmen", a: "er hat genommen" },
+      { q: "finden", a: "er hat gefunden" },
+      { q: "sprechen", a: "er hat gesprochen" },
+      { q: "schreiben", a: "er hat geschrieben" },
+
+      { q: "gehen", a: "er ist gegangen" },
+      { q: "kommen", a: "er ist gekommen" },
+      { q: "fahren", a: "er ist gefahren" },
+      { q: "fliegen", a: "er ist geflogen" },
+      { q: "laufen", a: "er ist gelaufen" },
+      { q: "reisen", a: "er ist gereist" },
+
+      { q: "aufstehen", a: "er ist aufgestanden" },
+      { q: "einschlafen", a: "er ist eingeschlafen" },
+      { q: "aufwachen", a: "er ist aufgewacht" },
+    ];
+
+    // Zustand
+    let deck = [];
+    let index = 0;
+    let showingAnswer = false;
+
+    // Elemente
+    const cardEl = document.getElementById("card");
+    const promptEl = document.getElementById("prompt");
+    const answerEl = document.getElementById("answer");
+    const counterEl = document.getElementById("counter");
+    const progressEl = document.getElementById("progress");
+    const reshuffleBtn = document.getElementById("reshuffleBtn");
+    const showAllBtn = document.getElementById("showAllBtn");
+    const backBtn = document.getElementById("backBtn");
+    const skipBtn = document.getElementById("skipBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const allDialog = document.getElementById("allDialog");
+    const allList = document.getElementById("allList");
+
+    function shuffle(array) {
+      // Durstenfeld Shuffle
+      const a = array.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function updateUI() {
+      promptEl.textContent = deck[index]?.q ?? "Fertig!";
+      counterEl.textContent = `${Math.min(index + 1, deck.length)} / ${deck.length}`;
+      const pct = deck.length ? (index / deck.length) * 100 : 100;
+      progressEl.style.width = `${pct}%`;
+      if (!showingAnswer) {
+        answerEl.textContent = " "; // non-breaking space to keep height
+      }
+      cardEl.setAttribute("aria-pressed", showingAnswer ? "true" : "false");
+    }
+
+    function showAnswer() {
+      const current = deck[index];
+      if (!current) return;
+      answerEl.textContent = current.a;
+      showingAnswer = true;
+      updateUI();
+    }
+
+    function nextCard() {
+      if (index < deck.length - 1) {
+        index++;
+        showingAnswer = false;
+        updateUI();
+      } else {
+        // Ende
+        promptEl.textContent = "Super! Du hast alle Karten geschafft 🎉";
+        answerEl.textContent = "Klicke auf „Neu mischen“ oder „Neustart“, um von vorn zu beginnen.";
+        progressEl.style.width = "100%";
+        counterEl.textContent = `${deck.length} / ${deck.length}`;
+      }
+    }
+
+    function prevCard() {
+      if (index > 0) {
+        index--;
+        showingAnswer = false;
+        updateUI();
+      }
+    }
+
+    function start(shuffleFirst = true) {
+      deck = shuffleFirst ? shuffle(CARDS) : CARDS.slice();
+      index = 0;
+      showingAnswer = false;
+      updateUI();
+      cardEl.focus();
+    }
+
+    function buildAllList() {
+      const rows = deck.map(({q,a}) => `<tr><td><strong>${q}</strong></td><td>${a}</td></tr>`).join("");
+      allList.innerHTML = `<table><thead><tr><th>Infinitiv</th><th>Perfekt (3. Person)</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    // Interaktionen
+    cardEl.addEventListener("click", () => {
+      if (!showingAnswer) showAnswer(); else nextCard();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        if (!showingAnswer) showAnswer(); else nextCard();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nextCard();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevCard();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        start(true);
+      }
+    });
+
+    reshuffleBtn.addEventListener("click", () => start(true));
+    resetBtn.addEventListener("click", () => start(false));
+    backBtn.addEventListener("click", prevCard);
+    skipBtn.addEventListener("click", nextCard);
+
+    showAllBtn.addEventListener("click", () => {
+      buildAllList();
+      allDialog.showModal();
+    });
+
+    // Init
+    start(true);
+  </script>
+</body>
+</html>
